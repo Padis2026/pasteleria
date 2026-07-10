@@ -1,0 +1,47 @@
+import { Link } from 'react-router-dom';
+import { formatPrice } from '../data/products';
+import { useCart } from '../context/CartContext';
+import { useToast } from '../context/ToastContext';
+
+export default function ProductCard({ product, discountPct = 0 }) {
+  const { addItem } = useCart();
+  const { showToast } = useToast();
+
+  const basePrice = product.onSale && product.salePrice ? product.salePrice : product.price;
+  const finalPrice = discountPct > 0 ? Math.round(basePrice * (1 - discountPct / 100)) : basePrice;
+  const criticalStock = product.stockCritico != null && product.stock <= product.stockCritico;
+
+  function handleAdd(e) {
+    e.preventDefault();
+    addItem(product.id, 1);
+    showToast(`✅ ${product.name} agregado al carrito`);
+  }
+
+  return (
+    <div className="col">
+      <div className="card h-100 shadow-sm border-0 position-relative">
+        {product.onSale && <span className="badge badge-sale position-absolute top-0 start-0 m-2">OFERTA</span>}
+        <Link to={`/producto/${product.id}`}>
+          <img src={product.image} alt={product.name} className="card-img-top product-card-img" />
+        </Link>
+        <div className="card-body d-flex flex-column">
+          <div className="text-uppercase text-secondary small fw-bold mb-1">{product.catLabel}</div>
+          <Link to={`/producto/${product.id}`} className="text-decoration-none text-chocolate">
+            <h6 className="card-title fw-bold">{product.name}</h6>
+          </Link>
+          <p className="card-text small text-muted flex-grow-1">{product.desc}</p>
+          {criticalStock && <div className="small text-danger fw-bold mb-1">⚠️ Pocas unidades</div>}
+          <div className="d-flex justify-content-between align-items-center mt-2">
+            <div>
+              {(product.onSale || discountPct > 0) && (
+                <span className="price-strike">{formatPrice(product.price)}</span>
+              )}
+              <span className="fw-bold text-chocolate">{formatPrice(finalPrice)}</span>
+            </div>
+            <button className="btn btn-chocolate btn-sm" onClick={handleAdd}>Agregar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
