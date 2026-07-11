@@ -1,9 +1,8 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { formatPrice } from '../data/products';
 
 export default function CompraExitosa() {
   const location = useLocation();
-  const navigate = useNavigate();
   const order = location.state?.order;
 
   if (!order) {

@@ -1,13 +1,10 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { formatPrice } from '../data/products';
-import { useCart } from '../context/CartContext';
-import { addOrderToUser } from '../data/users';
 
 export default function CompraFallida() {
   const location = useLocation();
   const navigate = useNavigate();
   const order = location.state?.order;
-  const { items } = useCart();
 
   if (!order) {
     return (
@@ -18,26 +15,17 @@ export default function CompraFallida() {
     );
   }
 
-  function retryPayment() {
-    // Reintenta el "pago" simulado con una nueva probabilidad de éxito
-    const success = Math.random() > 0.15;
-    const updatedOrder = { ...order, paymentSuccess: success, status: success ? 'preparando' : order.status };
-    addOrderToUser(order.cliente.correo, updatedOrder);
-    if (success) {
-      navigate('/compra-exitosa', { state: { order: updatedOrder } });
-    } else {
-      navigate('/compra-fallida', { state: { order: updatedOrder }, replace: true });
-    }
-  }
-
   return (
     <div className="container py-5">
       <div className="bg-white rounded shadow-sm p-4 mx-auto" style={{ maxWidth: 700 }}>
         <h4 className="text-danger mb-3">❌ No se pudo realizar el pago. Nro #{order.numero}</h4>
-        <p className="text-muted">Ocurrió un problema al procesar tu pago. Tus productos siguen reservados por unos minutos.</p>
+        <p className="text-muted">
+          Ocurrió un problema al procesar tu pago. No se generó ninguna orden ni se descontó stock —
+          tus productos siguen en el carrito para que puedas volver a intentarlo.
+        </p>
 
         <div className="text-center my-3">
-          <button className="btn btn-chocolate btn-lg" onClick={retryPayment}>VOLVER A REALIZAR EL PAGO</button>
+          <button className="btn btn-chocolate btn-lg" onClick={() => navigate('/checkout')}>VOLVER A REALIZAR EL PAGO</button>
         </div>
 
         <div className="row g-3 mb-3">
@@ -58,7 +46,7 @@ export default function CompraFallida() {
         </div>
 
         <div className="bg-crema rounded p-3 text-center fs-5 fw-bold">
-          Total pagado: {formatPrice(order.total)}
+          Total a pagar: {formatPrice(order.total)}
         </div>
       </div>
     </div>

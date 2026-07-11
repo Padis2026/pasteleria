@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { formatPrice } from '../data/products';
+import { formatPrice, hayStockSuficiente, descontarStock } from '../data/products';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { regiones, getComunas } from '../data/regiones';
 import { EMAIL_REGEX } from '../data/validaciones';
+import { generarIdOrden, generarNumeroOrden } from '../data/orderUtils';
 import { getUserByEmail, createUser, addOrderToUser } from '../data/users';
 
 export default function Checkout() {
   const { items, subtotal, discountPct, discountAmount, total, clearCart } = useCart();
   const { user } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
@@ -23,6 +26,9 @@ export default function Checkout() {
     indicaciones: '',
   });
   const [errors, setErrors] = useState({});
+  // Simulación de pago controlada (sin depender del azar), para poder
+  // demostrar en la presentación tanto una compra exitosa como una fallida.
+  const [simulacionPago, setSimulacionPago] = useState('exitoso');
 
   if (items.length === 0) {
     return (
@@ -54,44 +60,51 @@ export default function Checkout() {
     ev.preventDefault();
     if (!validate()) return;
 
-    const orderId = 'ORD-' + Date.now();
-    const orderNumber = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    // Simulación de pago: 85% de probabilidad de éxito
-    const success = Math.random() > 0.15;
+    // Revalidar stock justo antes de pagar (puede haber cambiado desde que se agregó al carrito)
+    const sinStock = items.find((it) => !hayStockSuficiente(it.id, it.qty));
+    if (sinStock) {
+      showToast(`⚠️ "${sinStock.name}" ya no tiene stock suficiente. Ajusta la cantidad en tu carrito.`, 'error');
+      return;
+    }
 
     const order = {
-      id: orderId,
-      numero: orderNumber,
+      id: generarIdOrden(),
+      numero: generarNumeroOrden(),
       status: 'preparando',
       items,
       subtotal, discountPct, discountAmount, total,
       cliente: { ...form },
       createdAt: new Date().toISOString(),
-      paymentSuccess: success,
+      paymentSuccess: simulacionPago === 'exitoso',
     };
 
-    // Asociar la orden a un usuario (logueado o invitado)
-    let ownerEmail = form.correo;
-    if (!getUserByEmail(ownerEmail)) {
-      try {
-        createUser({
-          name: form.nombre + ' ' + form.apellidos,
-          apellidos: form.apellidos,
-          email: form.correo,
-          password: null,
-          tipo: 'Cliente',
-          address: form.calle,
-          region: form.region,
-          comuna: form.comuna,
-        });
-      } catch (e) { /* ya existe, seguimos */ }
-    }
-    addOrderToUser(ownerEmail, order);
+    if (simulacionPago === 'exitoso') {
+      // Asociar la orden a un usuario (logueado o invitado)
+      const ownerEmail = form.correo;
+      if (!getUserByEmail(ownerEmail)) {
+        try {
+          createUser({
+            name: form.nombre + ' ' + form.apellidos,
+            apellidos: form.apellidos,
+            email: form.correo,
+            password: null,
+            tipo: 'Cliente',
+            address: form.calle,
+            region: form.region,
+            comuna: form.comuna,
+          });
+        } catch {
+          /* ya existe una cuenta con ese correo, seguimos usando esa */
+        }
+      }
+      addOrderToUser(ownerEmail, order);
+      items.forEach((it) => descontarStock(it.id, it.qty));
 
-    if (success) {
       clearCart();
       navigate('/compra-exitosa', { state: { order } });
     } else {
+      // Compra fallida: NO se genera ninguna orden ni se descuenta stock.
+      // Se muestra un resumen transitorio solo para la vista de error.
       navigate('/compra-fallida', { state: { order } });
     }
   }
@@ -173,8 +186,19 @@ export default function Checkout() {
                 </div>
               </div>
 
+              <div className="bg-crema rounded p-3 mb-3">
+                <p className="fw-bold small mb-2">🧪 Modo de simulación de pago (solo para fines de demostración)</p>
+                <div className="form-check">
+                  <input className="form-check-input" type="radio" name="simulacionPago" id="pagoExitoso" value="exitoso" checked={simulacionPago === 'exitoso'} onChange={() => setSimulacionPago('exitoso')} />
+                  <label className="form-check-label small" htmlFor="pagoExitoso">✅ Simular pago exitoso</label>
+                </div>
+                <div className="form-check">
+                  <input className="form-check-input" type="radio" name="simulacionPago" id="pagoFallido" value="fallido" checked={simulacionPago === 'fallido'} onChange={() => setSimulacionPago('fallido')} />
+                  <label className="form-check-label small" htmlFor="pagoFallido">❌ Simular pago fallido</label>
+                </div>
+              </div>
+
               <button type="submit" className="btn btn-chocolate btn-lg w-100">Pagar ahora {formatPrice(total)}</button>
-              <p className="text-muted small text-center mt-2 mb-0">💡 Simulación educativa: el pago se aprueba automáticamente el ~85% de las veces.</p>
             </form>
           </div>
         </div>
