@@ -4,9 +4,12 @@ import { useAuth } from '../context/AuthContext';
 const MENU = [
   { to: '/admin', end: true, icon: '🏠', label: 'Inicio', roles: ['Administrador', 'Vendedor'] },
   { to: '/admin/productos', icon: '🎂', label: 'Productos', roles: ['Administrador', 'Vendedor'] },
+  { to: '/admin/categorias', icon: '🏷️', label: 'Categorías', roles: ['Administrador', 'Vendedor'] },
   { to: '/admin/ordenes', icon: '📦', label: 'Órdenes', roles: ['Administrador', 'Vendedor'] },
   { to: '/admin/usuarios', icon: '👥', label: 'Usuarios', roles: ['Administrador'] },
+  { to: '/admin/reportes', icon: '📊', label: 'Reportes', roles: ['Administrador', 'Vendedor'] },
   { to: '/admin/mensajes', icon: '✉️', label: 'Mensajes de contacto', roles: ['Administrador'] },
+  { to: '/admin/perfil', icon: '🙍', label: 'Mi perfil', roles: ['Administrador', 'Vendedor'] },
 ];
 
 export default function AdminLayout() {
