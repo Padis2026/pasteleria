@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import AppRoutes from '../AppRoutes';
@@ -46,7 +46,9 @@ describe('Rutas públicas (sin sesión)', () => {
 describe('Panel admin como Administrador', () => {
   const adminRoutes = [
     '/admin', '/admin/productos', '/admin/productos/TC001', '/admin/productos/nuevo',
-    '/admin/usuarios', '/admin/usuarios/nuevo', '/admin/ordenes', '/admin/mensajes', '/perfil',
+    '/admin/categorias', '/admin/categorias/nuevo', '/admin/categorias/tradicional',
+    '/admin/usuarios', '/admin/usuarios/nuevo', '/admin/ordenes', '/admin/reportes',
+    '/admin/mensajes', '/admin/perfil', '/perfil',
   ];
   adminRoutes.forEach((path) => {
     it(`renderiza ${path} sin lanzar errores`, () => {
@@ -75,9 +77,12 @@ describe('Cliente autenticado', () => {
     tipo: 'Cliente', birthYear: 2000, orders: [],
   };
 
-  it('no puede ver el panel admin (debe redirigir a login)', () => {
-    renderAt('/admin', { user: clienteUser });
+  it('no puede ver el panel admin y es redirigido al inicio (sin loop, sin pantalla en blanco)', () => {
+    const { container } = renderAt('/admin', { user: clienteUser });
     expect(screen.queryByText(/Panel Administrador|Dashboard/i)).toBeNull();
+    // Debe caer en una página real (Home), no quedar en blanco por un loop de redirección
+    expect(container.textContent.length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Mil Sabores/i).length).toBeGreaterThan(0);
   });
 
   it('puede ver su perfil', () => {
