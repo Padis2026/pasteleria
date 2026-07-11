@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
-import { getProducts, categories, formatPrice } from '../data/products';
-import { useAuth } from '../context/AuthContext';
+import { getProducts, getCategories, formatPrice } from '../data/products';
 import { useCart } from '../context/CartContext';
 import ProductCard from '../components/ProductCard';
 
+const HEALTHY_CATEGORIES = ['sin-azucar', 'sin-gluten', 'vegana'];
+
 export default function Catalogo() {
   const products = useMemo(() => getProducts(), []);
+  const cats = useMemo(() => getCategories(), []);
   const { discountPct } = useCart();
 
   const [query, setQuery] = useState('');
@@ -14,8 +16,6 @@ export default function Catalogo() {
   const [onlyCustomizable, setOnlyCustomizable] = useState(false);
   const [onlyHealthy, setOnlyHealthy] = useState(false);
   const [sort, setSort] = useState('relevancia');
-
-  const healthyCats = ['sin-azucar', 'sin-gluten', 'vegana'];
 
   const filtered = useMemo(() => {
     let list = [...products];
@@ -26,7 +26,7 @@ export default function Catalogo() {
     if (category !== 'all') list = list.filter((p) => p.category === category);
     list = list.filter((p) => p.price <= maxPrice);
     if (onlyCustomizable) list = list.filter((p) => p.customizable);
-    if (onlyHealthy) list = list.filter((p) => healthyCats.includes(p.category));
+    if (onlyHealthy) list = list.filter((p) => HEALTHY_CATEGORIES.includes(p.category));
 
     switch (sort) {
       case 'precio-asc': list.sort((a, b) => a.price - b.price); break;
@@ -53,7 +53,7 @@ export default function Catalogo() {
         </div>
         <div className="col-md-3">
           <select className="form-select" value={category} onChange={(e) => setCategory(e.target.value)}>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+            {cats.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
         </div>
         <div className="col-md-3">

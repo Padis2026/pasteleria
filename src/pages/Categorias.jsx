@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { getProducts, categories } from '../data/products';
+import { getProducts, getCategories } from '../data/products';
 import { useCart } from '../context/CartContext';
 import ProductCard from '../components/ProductCard';
 
@@ -9,6 +9,7 @@ export default function Categorias() {
   const initialCat = searchParams.get('cat') || 'all';
   const [active, setActive] = useState(initialCat);
   const products = useMemo(() => getProducts(), []);
+  const cats = useMemo(() => getCategories(), []);
   const { discountPct } = useCart();
 
   function selectCategory(id) {
@@ -24,7 +25,7 @@ export default function Categorias() {
       <p className="text-muted mb-4">Explora nuestros productos organizados por categoría</p>
 
       <div className="d-flex flex-wrap gap-2 mb-4">
-        {categories.map((c) => (
+        {cats.map((c) => (
           <button
             key={c.id}
             className={`btn btn-sm ${active === c.id ? 'btn-chocolate' : 'btn-outline-chocolate'}`}

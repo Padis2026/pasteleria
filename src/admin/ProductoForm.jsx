@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { getProductById, createProduct, updateProduct, categories } from '../data/products';
+import { getProductById, createProduct, updateProduct, getCategories } from '../data/products';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
@@ -15,13 +15,14 @@ export default function ProductoForm() {
   const navigate = useNavigate();
   const isEditing = !!id;
   const readOnly = readOnlyParam || !isAdmin;
+  const cats = useMemo(() => getCategories(), []);
 
   const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
 
   useEffect(() => {
-    if (isEditing) {
+    if (id) {
       const p = getProductById(id);
       if (p) {
         setForm({
@@ -33,7 +34,7 @@ export default function ProductoForm() {
     } else if (!isAdmin) {
       navigate('/admin/productos');
     }
-  }, [id]);
+  }, [id, isAdmin, navigate]);
 
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -129,7 +130,7 @@ export default function ProductoForm() {
               <label className="form-label" htmlFor="pfCategory">Categoría*</label>
               <select id="pfCategory" className={`form-select ${errors.category ? 'is-invalid' : ''}`} value={form.category} onChange={(e) => update('category', e.target.value)}>
                 <option value="">-- Selecciona --</option>
-                {categories.filter((c) => c.id !== 'all').map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                {cats.filter((c) => c.id !== 'all').map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
               </select>
               {errors.category && <div className="invalid-feedback d-block">{errors.category}</div>}
             </div>

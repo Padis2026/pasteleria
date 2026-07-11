@@ -18,7 +18,7 @@ export default function UsuarioForm() {
   const [formError, setFormError] = useState('');
 
   useEffect(() => {
-    if (isEditing) {
+    if (email) {
       const u = getUserByEmail(decodeURIComponent(email));
       if (u) {
         setForm({

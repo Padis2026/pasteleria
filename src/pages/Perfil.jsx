@@ -3,6 +3,7 @@ import { Navigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { formatPrice } from '../data/products';
+import { esMayorDe50 } from '../data/edad';
 
 export default function Perfil() {
   const { user, saveProfile } = useAuth();
@@ -20,7 +21,7 @@ export default function Perfil() {
 
   const orders = user.orders || [];
   let benefit = null;
-  if (user.birthYear && new Date().getFullYear() - user.birthYear >= 50) benefit = '🎉 50% de descuento en toda compra (mayor de 50 años)';
+  if (esMayorDe50(user.birthdate)) benefit = '🎉 50% de descuento en toda compra (mayor de 50 años)';
   else if (user.codigoFelices50) benefit = '🎟️ 10% de descuento de por vida (código FELICES50)';
 
   return (

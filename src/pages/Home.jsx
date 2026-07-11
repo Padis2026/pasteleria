@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
 import { useMemo } from 'react';
-import { getProducts, categories, formatPrice } from '../data/products';
+import { getProducts, getCategories } from '../data/products';
 import ProductCard from '../components/ProductCard';
 
 export default function Home() {
   const featured = useMemo(() => getProducts().slice(0, 4), []);
+  const cats = useMemo(() => getCategories(), []);
 
   return (
     <div>
@@ -22,7 +23,7 @@ export default function Home() {
       <section className="container py-5">
         <h2 className="font-brand text-chocolate text-center mb-4">Nuestras Categorías</h2>
         <div className="row row-cols-2 row-cols-md-4 g-3">
-          {categories.filter((c) => c.id !== 'all').map((c) => (
+          {cats.filter((c) => c.id !== 'all').map((c) => (
             <div className="col" key={c.id}>
               <Link to={`/categorias?cat=${c.id}`} className="text-decoration-none">
                 <div className="card text-center border-0 shadow-sm h-100 py-3 bg-rosa-suave">

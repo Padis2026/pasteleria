@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { getProducts, formatPrice } from '../data/products';
+import { getProducts } from '../data/products';
 import { useCart } from '../context/CartContext';
 import ProductCard from '../components/ProductCard';
 
