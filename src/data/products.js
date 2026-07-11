@@ -8,7 +8,10 @@
 import { readJSON, writeJSON } from './storage';
 
 const STORAGE_KEY = 'ms_products';
+const CATEGORIES_KEY = 'ms_categories';
 
+// Categorías por defecto (semilla). "all" es un pseudo-filtro de UI,
+// no se puede editar ni eliminar desde el CRUD de categorías.
 export const categories = [
   { id: 'all', label: 'Todos' },
   { id: 'tortas-cuadradas', label: 'Tortas Cuadradas' },
@@ -20,6 +23,63 @@ export const categories = [
   { id: 'vegana', label: 'Productos Vegana' },
   { id: 'especiales', label: 'Tortas Especiales' },
 ];
+
+// ---- CATEGORÍAS: CRUD con persistencia (usado por el panel admin) ----
+export function getCategories() {
+  const stored = readJSON(CATEGORIES_KEY, null);
+  if (Array.isArray(stored) && stored.length) return stored;
+  const seeded = JSON.parse(JSON.stringify(categories));
+  writeJSON(CATEGORIES_KEY, seeded);
+  return seeded;
+}
+
+export function getCategoryById(id) {
+  return getCategories().find((c) => c.id === id) || null;
+}
+
+export function createCategory(category) {
+  const list = getCategories();
+  if (!category.id || category.id === 'all') {
+    throw new Error('El identificador de la categoría no es válido.');
+  }
+  if (list.find((c) => c.id === category.id)) {
+    throw new Error('Ya existe una categoría con ese identificador.');
+  }
+  const updated = [...list, category];
+  writeJSON(CATEGORIES_KEY, updated);
+  return category;
+}
+
+export function updateCategory(id, data) {
+  const list = getCategories();
+  const idx = list.findIndex((c) => c.id === id);
+  if (idx === -1) return false;
+  list[idx] = { ...list[idx], ...data, id }; // el id no se cambia
+  writeJSON(CATEGORIES_KEY, list);
+  // Si cambió el label, sincronizar catLabel en los productos que la usan
+  if (data.label) {
+    const products = getProducts();
+    let changed = false;
+    products.forEach((p) => {
+      if (p.category === id && p.catLabel !== data.label) {
+        p.catLabel = data.label;
+        changed = true;
+      }
+    });
+    if (changed) writeJSON(STORAGE_KEY, products);
+  }
+  return true;
+}
+
+export function deleteCategory(id) {
+  if (id === 'all') throw new Error('No se puede eliminar la categoría "Todos".');
+  const productsUsingIt = getProducts().filter((p) => p.category === id);
+  if (productsUsingIt.length > 0) {
+    throw new Error(`No se puede eliminar: hay ${productsUsingIt.length} producto(s) usando esta categoría.`);
+  }
+  const list = getCategories().filter((c) => c.id !== id);
+  writeJSON(CATEGORIES_KEY, list);
+}
 
 const defaultProducts = [
   { id: 'TC001', category: 'tortas-cuadradas', catLabel: 'Tortas Cuadradas', name: 'Torta Cuadrada de Chocolate', desc: 'Deliciosa torta de chocolate con capas de ganache y un toque de avellanas. Personalizable con mensajes especiales.', price: 45000, emoji: '🍫', image: '/assets/torta-cuadrada-chocolate.jpg', customizable: true, stock: 18, stockCritico: 5, onSale: true, salePrice: 36000 },
@@ -54,8 +114,29 @@ export function getProductById(id) {
 }
 
 export function getCategoryLabel(catId) {
-  const c = categories.find((c) => c.id === catId);
+  const c = getCategories().find((c) => c.id === catId);
   return c ? c.label : catId;
+}
+
+// ---- STOCK ----
+/** Devuelve true si hay stock suficiente para la cantidad solicitada. */
+export function hayStockSuficiente(id, cantidadSolicitada) {
+  const product = getProductById(id);
+  if (!product) return false;
+  if (product.stock == null) return true; // producto sin control de stock
+  return product.stock >= cantidadSolicitada;
+}
+
+/** Descuenta stock de un producto (se usa al confirmar una compra exitosa). */
+export function descontarStock(id, cantidad) {
+  const products = getProducts();
+  const idx = products.findIndex((p) => p.id === id);
+  if (idx === -1) return false;
+  if (products[idx].stock != null) {
+    products[idx] = { ...products[idx], stock: Math.max(0, products[idx].stock - cantidad) };
+    writeJSON(STORAGE_KEY, products);
+  }
+  return true;
 }
 
 // ---- CREATE ----
@@ -64,7 +145,7 @@ export function createProduct(product) {
   if (products.find((p) => p.id === product.id)) {
     throw new Error('Ya existe un producto con ese código.');
   }
-  const catObj = categories.find((c) => c.id === product.category);
+  const catObj = getCategories().find((c) => c.id === product.category);
   const withLabel = { ...product, catLabel: catObj ? catObj.label : product.category };
   const updated = [...products, withLabel];
   writeJSON(STORAGE_KEY, updated);
@@ -76,7 +157,7 @@ export function updateProduct(id, data) {
   const products = getProducts();
   const idx = products.findIndex((p) => p.id === id);
   if (idx === -1) return false;
-  const catObj = categories.find((c) => c.id === (data.category || products[idx].category));
+  const catObj = getCategories().find((c) => c.id === (data.category || products[idx].category));
   products[idx] = { ...products[idx], ...data, catLabel: catObj ? catObj.label : products[idx].catLabel };
   writeJSON(STORAGE_KEY, products);
   return true;

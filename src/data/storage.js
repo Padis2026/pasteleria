@@ -29,7 +29,7 @@ export function writeJSON(key, value) {
 export function removeKey(key) {
   try {
     localStorage.removeItem(key);
-  } catch (e) {
+  } catch {
     /* noop */
   }
 }
