@@ -30,10 +30,12 @@ export default function ProductoDetalle() {
   const related = getProducts().filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4);
 
   function handleAdd() {
-    addItem(product.id, qty, message.trim());
-    showToast(`✅ ${product.name} agregado al carrito`);
-    setQty(1);
-    setMessage('');
+    const result = addItem(product.id, qty, message.trim());
+    showToast(result.success ? `✅ ${result.message}` : `⚠️ ${result.message}`, result.success ? 'success' : 'error');
+    if (result.success) {
+      setQty(1);
+      setMessage('');
+    }
   }
 
   return (
@@ -75,11 +77,22 @@ export default function ProductoDetalle() {
           )}
 
           <div className="mb-3" style={{ maxWidth: 140 }}>
-            <label className="form-label">Cantidad</label>
-            <input type="number" className="form-control" min="1" max="20" value={qty} onChange={(e) => setQty(Math.max(1, Number(e.target.value)))} />
+            <label className="form-label" htmlFor="pdQty">Cantidad</label>
+            <input
+              id="pdQty" type="number" className="form-control" min="1"
+              max={product.stock != null ? product.stock : 20}
+              value={qty}
+              onChange={(e) => {
+                const raw = Number(e.target.value) || 1;
+                const capped = product.stock != null ? Math.min(raw, Math.max(product.stock, 1)) : raw;
+                setQty(Math.max(1, capped));
+              }}
+            />
           </div>
 
-          <button className="btn btn-chocolate btn-lg" onClick={handleAdd}>🛒 Agregar al carrito</button>
+          <button className="btn btn-chocolate btn-lg" onClick={handleAdd} disabled={product.stock != null && product.stock <= 0}>
+            {product.stock != null && product.stock <= 0 ? 'Sin stock disponible' : '🛒 Agregar al carrito'}
+          </button>
         </div>
       </div>
 

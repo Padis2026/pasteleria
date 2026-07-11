@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { formatPrice } from '../data/products';
+import { formatPrice, getProductById } from '../data/products';
 import { useCart } from '../context/CartContext';
 
 export default function Carrito() {
@@ -39,7 +39,9 @@ export default function Carrito() {
                       <td>{formatPrice(item.price)}</td>
                       <td style={{ width: 110 }}>
                         <input
-                          type="number" min="1" className="form-control form-control-sm"
+                          type="number" min="1"
+                          max={getProductById(item.id)?.stock ?? undefined}
+                          className="form-control form-control-sm"
                           value={item.qty} onChange={(e) => updateQty(idx, Number(e.target.value))}
                         />
                       </td>

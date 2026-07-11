@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { readJSON, writeJSON } from '../data/storage';
 import { getProductById } from '../data/products';
+import { esMayorDe50 } from '../data/edad';
 import { useAuth } from './AuthContext';
 
 const CartContext = createContext(null);
@@ -14,9 +15,37 @@ export function CartProvider({ children }) {
     writeJSON(CART_KEY, items);
   }, [items]);
 
+  /**
+   * Intenta agregar un producto al carrito, validando stock disponible.
+   * Devuelve { success, message } para que la UI pueda mostrar feedback amigable.
+   */
   function addItem(productId, qty = 1, message = '') {
     const product = getProductById(productId);
-    if (!product) return;
+    if (!product) return { success: false, message: 'El producto ya no está disponible.' };
+
+    if (!Number.isInteger(qty) || qty <= 0) {
+      return { success: false, message: 'La cantidad debe ser un número entero mayor a 0.' };
+    }
+
+    if (product.stock != null) {
+      const yaEnCarrito = items
+        .filter((i) => i.id === productId)
+        .reduce((acc, i) => acc + i.qty, 0);
+
+      if (product.stock <= 0) {
+        return { success: false, message: `"${product.name}" no tiene stock disponible.` };
+      }
+      if (yaEnCarrito + qty > product.stock) {
+        const disponible = Math.max(0, product.stock - yaEnCarrito);
+        return {
+          success: false,
+          message: disponible > 0
+            ? `Solo quedan ${disponible} unidad(es) disponibles de "${product.name}".`
+            : `Ya tienes en el carrito todas las unidades disponibles de "${product.name}".`,
+        };
+      }
+    }
+
     setItems((prev) => {
       const idx = prev.findIndex((i) => i.id === productId && i.message === message);
       if (idx >= 0) {
@@ -33,10 +62,26 @@ export function CartProvider({ children }) {
         message,
       }];
     });
+
+    return { success: true, message: `"${product.name}" agregado al carrito.` };
   }
 
+  /**
+   * Cambia la cantidad de un ítem ya en el carrito, respetando el stock disponible.
+   */
   function updateQty(index, qty) {
-    setItems((prev) => prev.map((it, i) => (i === index ? { ...it, qty: Math.max(1, qty) } : it)));
+    setItems((prev) => {
+      const item = prev[index];
+      if (!item) return prev;
+      let nextQty = Math.max(1, Math.floor(qty) || 1);
+
+      const product = getProductById(item.id);
+      if (product && product.stock != null && nextQty > product.stock) {
+        nextQty = product.stock > 0 ? product.stock : 1;
+      }
+
+      return prev.map((it, i) => (i === index ? { ...it, qty: nextQty } : it));
+    });
   }
 
   function removeItem(index) {
@@ -50,7 +95,7 @@ export function CartProvider({ children }) {
   // Descuentos por reglas de negocio del cliente logueado
   function getDiscountPct() {
     if (!user) return 0;
-    if (user.birthYear && new Date().getFullYear() - user.birthYear >= 50) return 50;
+    if (esMayorDe50(user.birthdate)) return 50;
     if (user.codigoFelices50) return 10;
     return 0;
   }

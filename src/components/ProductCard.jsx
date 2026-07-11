@@ -13,8 +13,8 @@ export default function ProductCard({ product, discountPct = 0 }) {
 
   function handleAdd(e) {
     e.preventDefault();
-    addItem(product.id, 1);
-    showToast(`✅ ${product.name} agregado al carrito`);
+    const result = addItem(product.id, 1);
+    showToast(result.success ? `✅ ${result.message}` : `⚠️ ${result.message}`, result.success ? 'success' : 'error');
   }
 
   return (
@@ -38,7 +38,9 @@ export default function ProductCard({ product, discountPct = 0 }) {
               )}
               <span className="fw-bold text-chocolate">{formatPrice(finalPrice)}</span>
             </div>
-            <button className="btn btn-chocolate btn-sm" onClick={handleAdd}>Agregar</button>
+            <button className="btn btn-chocolate btn-sm" onClick={handleAdd} disabled={product.stock != null && product.stock <= 0}>
+              {product.stock != null && product.stock <= 0 ? 'Sin stock' : 'Agregar'}
+            </button>
           </div>
         </div>
       </div>
