@@ -29,10 +29,14 @@ import AdminLayout from './admin/AdminLayout';
 import Dashboard from './admin/Dashboard';
 import Productos from './admin/Productos';
 import ProductoForm from './admin/ProductoForm';
+import CategoriasAdmin from './admin/Categorias';
+import CategoriaForm from './admin/CategoriaForm';
 import Usuarios from './admin/Usuarios';
 import UsuarioForm from './admin/UsuarioForm';
 import Ordenes from './admin/Ordenes';
 import Mensajes from './admin/Mensajes';
+import Reportes from './admin/Reportes';
+import AdminPerfil from './admin/Perfil';
 
 export default function AppRoutes() {
   return (
@@ -64,7 +68,7 @@ export default function AppRoutes() {
               <Route
                 path="/admin"
                 element={
-                  <ProtectedRoute roles={['Administrador', 'Vendedor']}>
+                  <ProtectedRoute roles={['Administrador', 'Vendedor']} redirectTo="/">
                     <AdminLayout />
                   </ProtectedRoute>
                 }
@@ -73,7 +77,12 @@ export default function AppRoutes() {
                 <Route path="productos" element={<Productos />} />
                 <Route path="productos/nuevo" element={<ProductoForm />} />
                 <Route path="productos/:id" element={<ProductoForm />} />
+                <Route path="categorias" element={<CategoriasAdmin />} />
+                <Route path="categorias/nuevo" element={<CategoriaForm />} />
+                <Route path="categorias/:id" element={<CategoriaForm />} />
                 <Route path="ordenes" element={<Ordenes />} />
+                <Route path="reportes" element={<Reportes />} />
+                <Route path="perfil" element={<AdminPerfil />} />
                 <Route
                   path="usuarios"
                   element={<ProtectedRoute roles={['Administrador']}><Usuarios /></ProtectedRoute>}
