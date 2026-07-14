@@ -76,12 +76,21 @@ export default function Ordenes() {
               <div className="modal-body">
                 <p className="text-muted small">{selected.clienteNombre} · {selected.clienteEmail} · {new Date(selected.createdAt).toLocaleString('es-CL')}</p>
                 <ul className="list-group list-group-flush mb-3">
-                  {(selected.items || []).map((it, i) => (
-                    <li key={i} className="list-group-item d-flex justify-content-between px-0 small">
-                      <span>{it.qty}x {it.name}{it.message ? ` — "${it.message}"` : ''}</span>
-                      <span>{formatPrice(it.price * it.qty)}</span>
-                    </li>
-                  ))}
+                  {(selected.items || []).map((it, i) => {
+                    const tieneOferta = it.originalPrice != null && it.originalPrice > it.price;
+                    return (
+                      <li key={i} className="list-group-item d-flex justify-content-between px-0 small">
+                        <span>
+                          {it.qty}x {it.name}{it.message ? ` — "${it.message}"` : ''}
+                          {tieneOferta && <span className="badge badge-sale ms-2">🏷️ oferta</span>}
+                        </span>
+                        <span>
+                          {tieneOferta && <span className="price-strike">{formatPrice(it.originalPrice * it.qty)}</span>}
+                          {formatPrice(it.price * it.qty)}
+                        </span>
+                      </li>
+                    );
+                  })}
                 </ul>
                 <div className="d-flex justify-content-between fw-bold fs-5 border-top pt-2 mb-3">
                   <span>Total</span><span>{formatPrice(selected.total)}</span>

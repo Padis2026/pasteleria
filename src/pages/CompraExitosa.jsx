@@ -33,7 +33,11 @@ export default function CompraExitosa() {
             <thead><tr><th>Producto</th><th>Cantidad</th><th>Subtotal</th></tr></thead>
             <tbody>
               {order.items.map((it, i) => (
-                <tr key={i}><td>{it.name}</td><td>{it.qty}</td><td>{formatPrice(it.price * it.qty)}</td></tr>
+                <tr key={i}>
+                  <td>{it.name}{it.originalPrice > it.price && <span className="badge badge-sale ms-2">🏷️ oferta</span>}</td>
+                  <td>{it.qty}</td>
+                  <td>{formatPrice(it.price * it.qty)}</td>
+                </tr>
               ))}
             </tbody>
           </table>
