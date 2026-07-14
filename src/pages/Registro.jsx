@@ -3,19 +3,40 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { EMAIL_REGEX, DOMINIOS_LOGIN_REGISTRO, emailConDominioPermitido } from '../data/validaciones';
+import { matchRegionByName, matchComunaByName } from '../data/regiones';
+import AddressAutocomplete from '../components/AddressAutocomplete';
 
 export default function Registro() {
   const { register } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
-  const [form, setForm] = useState({ name: '', email: '', password: '', birthdate: '', codigo: '' });
+  const [form, setForm] = useState({
+    name: '', email: '', password: '', birthdate: '', codigo: '',
+    address: '', region: '', comuna: '', codigoPostal: '', lat: null, lng: null,
+  });
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const isINACAP = form.email.endsWith('@inacapmail.cl') || form.email.endsWith('@inacap.cl');
 
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
+  }
+
+  function handleAddressSelect(details) {
+    setForm((f) => {
+      const regionId = matchRegionByName(details.region) || f.region;
+      const comuna = matchComunaByName(regionId, details.comuna) || f.comuna;
+      return {
+        ...f,
+        address: details.address || f.address,
+        region: regionId,
+        comuna,
+        codigoPostal: details.postalCode || f.codigoPostal,
+        lat: details.lat ?? f.lat,
+        lng: details.lng ?? f.lng,
+      };
+    });
   }
 
   function validate() {
@@ -44,6 +65,12 @@ export default function Registro() {
         birthYear,
         codigoFelices50: form.codigo.trim().toUpperCase() === 'FELICES50',
         emailINACAP: isINACAP,
+        address: form.address,
+        region: form.region,
+        comuna: form.comuna,
+        codigoPostal: form.codigoPostal,
+        lat: form.lat,
+        lng: form.lng,
       });
       showToast(`🎉 ¡Bienvenido/a, ${user.name.split(' ')[0]}!`);
       navigate('/perfil');
@@ -86,6 +113,16 @@ export default function Registro() {
             <label className="form-label" htmlFor="regBirthdate">Fecha de nacimiento (opcional)</label>
             <input id="regBirthdate" type="date" className="form-control" value={form.birthdate} onChange={(e) => update('birthdate', e.target.value)} />
             <div className="form-text">50 años o más: 50% de descuento automático en toda compra</div>
+          </div>
+
+          <div className="mb-3">
+            <AddressAutocomplete
+              id="regAddress" label="Dirección (opcional)"
+              value={form.address}
+              onChange={(v) => update('address', v)}
+              onSelect={handleAddressSelect}
+              placeholder="Ej: Avenida La Florida 1234"
+            />
           </div>
 
           <div className="mb-4">

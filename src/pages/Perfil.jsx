@@ -4,18 +4,33 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { formatPrice } from '../data/products';
 import { esMayorDe50 } from '../data/edad';
+import { matchRegionByName, matchComunaByName } from '../data/regiones';
+import AddressAutocomplete from '../components/AddressAutocomplete';
 
 export default function Perfil() {
   const { user, saveProfile } = useAuth();
   const { showToast } = useToast();
   const [address, setAddress] = useState(user?.address || '');
   const [phone, setPhone] = useState(user?.phone || '');
+  const [region, setRegion] = useState(user?.region || '');
+  const [comuna, setComuna] = useState(user?.comuna || '');
+  const [codigoPostal, setCodigoPostal] = useState(user?.codigoPostal || '');
+  const [coords, setCoords] = useState({ lat: user?.lat ?? null, lng: user?.lng ?? null });
 
   if (!user) return <Navigate to="/login" replace />;
 
+  function handleAddressSelect(details) {
+    const regionId = matchRegionByName(details.region) || region;
+    setAddress(details.address || address);
+    setRegion(regionId);
+    setComuna(matchComunaByName(regionId, details.comuna) || comuna);
+    setCodigoPostal(details.postalCode || codigoPostal);
+    setCoords({ lat: details.lat ?? coords.lat, lng: details.lng ?? coords.lng });
+  }
+
   function handleSave(e) {
     e.preventDefault();
-    saveProfile({ address, phone });
+    saveProfile({ address, phone, region, comuna, codigoPostal, lat: coords.lat, lng: coords.lng });
     showToast('✅ Perfil actualizado');
   }
 
@@ -39,8 +54,12 @@ export default function Perfil() {
 
             <form onSubmit={handleSave}>
               <div className="mb-3">
-                <label className="form-label small" htmlFor="perfilAddress">Dirección</label>
-                <input id="perfilAddress" className="form-control" value={address} onChange={(e) => setAddress(e.target.value)} />
+                <AddressAutocomplete
+                  id="perfilAddress" label="Dirección"
+                  value={address}
+                  onChange={setAddress}
+                  onSelect={handleAddressSelect}
+                />
               </div>
               <div className="mb-3">
                 <label className="form-label small" htmlFor="perfilPhone">Teléfono</label>

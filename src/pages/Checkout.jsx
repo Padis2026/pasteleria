@@ -1,18 +1,21 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { formatPrice, hayStockSuficiente, descontarStock } from '../data/products';
+import { formatPrice, hayStockSuficiente } from '../data/products';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { regiones, getComunas } from '../data/regiones';
+import { useProducts } from '../context/ProductsContext';
+import { regiones, getComunas, matchRegionByName, matchComunaByName } from '../data/regiones';
 import { EMAIL_REGEX } from '../data/validaciones';
 import { generarIdOrden, generarNumeroOrden } from '../data/orderUtils';
 import { getUserByEmail, createUser, addOrderToUser } from '../data/users';
+import AddressAutocomplete from '../components/AddressAutocomplete';
 
 export default function Checkout() {
   const { items, subtotal, discountPct, discountAmount, total, clearCart } = useCart();
   const { user } = useAuth();
   const { showToast } = useToast();
+  const { decreaseStock } = useProducts();
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
@@ -24,6 +27,9 @@ export default function Checkout() {
     region: user?.region || '',
     comuna: user?.comuna || '',
     indicaciones: '',
+    codigoPostal: user?.codigoPostal || '',
+    lat: user?.lat ?? null,
+    lng: user?.lng ?? null,
   });
   const [errors, setErrors] = useState({});
   // Simulación de pago controlada (sin depender del azar), para poder
@@ -42,6 +48,24 @@ export default function Checkout() {
 
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value, ...(field === 'region' ? { comuna: '' } : {}) }));
+  }
+
+  // Al elegir una sugerencia de AddressAutocomplete, completar automáticamente
+  // dirección, comuna, región, código postal y coordenadas cuando sea posible.
+  function handleAddressSelect(details) {
+    setForm((f) => {
+      const regionId = matchRegionByName(details.region) || f.region;
+      const comuna = matchComunaByName(regionId, details.comuna) || f.comuna;
+      return {
+        ...f,
+        calle: details.address || f.calle,
+        region: regionId,
+        comuna,
+        codigoPostal: details.postalCode || f.codigoPostal,
+        lat: details.lat ?? f.lat,
+        lng: details.lng ?? f.lng,
+      };
+    });
   }
 
   function validate() {
@@ -92,13 +116,16 @@ export default function Checkout() {
             address: form.calle,
             region: form.region,
             comuna: form.comuna,
+            codigoPostal: form.codigoPostal,
+            lat: form.lat,
+            lng: form.lng,
           });
         } catch {
           /* ya existe una cuenta con ese correo, seguimos usando esa */
         }
       }
       addOrderToUser(ownerEmail, order);
-      items.forEach((it) => descontarStock(it.id, it.qty));
+      items.forEach((it) => decreaseStock(it.id, it.qty));
 
       clearCart();
       navigate('/compra-exitosa', { state: { order } });
@@ -156,9 +183,13 @@ export default function Checkout() {
               <h6 className="fw-bold">Dirección de entrega</h6>
               <div className="row g-3 mb-3">
                 <div className="col-md-6">
-                  <label className="form-label" htmlFor="coCalle">Calle*</label>
-                  <input id="coCalle" className={`form-control ${errors.calle ? 'is-invalid' : ''}`} value={form.calle} onChange={(e) => update('calle', e.target.value)} />
-                  {errors.calle && <div className="invalid-feedback">{errors.calle}</div>}
+                  <AddressAutocomplete
+                    id="coCalle" label="Calle" required
+                    value={form.calle}
+                    onChange={(v) => update('calle', v)}
+                    onSelect={handleAddressSelect}
+                    error={errors.calle}
+                  />
                 </div>
                 <div className="col-md-6">
                   <label className="form-label" htmlFor="coDepto">Departamento (opcional)</label>

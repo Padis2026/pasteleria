@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getUserByEmail, createUser, updateUser } from '../data/users';
-import { regiones, getComunas } from '../data/regiones';
+import { regiones, getComunas, matchRegionByName, matchComunaByName } from '../data/regiones';
 import { validarRUT, EMAIL_REGEX, DOMINIOS_CONTACTO_USUARIO, emailConDominioPermitido } from '../data/validaciones';
 import { useToast } from '../context/ToastContext';
+import AddressAutocomplete from '../components/AddressAutocomplete';
 
-const emptyForm = { run: '', nombre: '', apellidos: '', email: '', password: '', birthdate: '', tipo: 'Cliente', region: '', comuna: '', address: '' };
+const emptyForm = { run: '', nombre: '', apellidos: '', email: '', password: '', birthdate: '', tipo: 'Cliente', region: '', comuna: '', address: '', codigoPostal: '', lat: null, lng: null };
 
 export default function UsuarioForm() {
   const { email } = useParams();
@@ -26,6 +27,7 @@ export default function UsuarioForm() {
           apellidos: u.apellidos || (u.name ? u.name.split(' ').slice(1).join(' ') : ''),
           email: u.email, password: u.password || '', birthdate: u.birthdate || '',
           tipo: u.tipo || 'Cliente', region: u.region || '', comuna: u.comuna || '', address: u.address || '',
+          codigoPostal: u.codigoPostal || '', lat: u.lat ?? null, lng: u.lng ?? null,
         });
       }
     }
@@ -33,6 +35,22 @@ export default function UsuarioForm() {
 
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value, ...(field === 'region' ? { comuna: '' } : {}) }));
+  }
+
+  function handleAddressSelect(details) {
+    setForm((f) => {
+      const regionId = matchRegionByName(details.region) || f.region;
+      const comuna = matchComunaByName(regionId, details.comuna) || f.comuna;
+      return {
+        ...f,
+        address: details.address || f.address,
+        region: regionId,
+        comuna,
+        codigoPostal: details.postalCode || f.codigoPostal,
+        lat: details.lat ?? f.lat,
+        lng: details.lng ?? f.lng,
+      };
+    });
   }
 
   function validate() {
@@ -68,12 +86,14 @@ export default function UsuarioForm() {
           run: form.run, name: fullName, apellidos: form.apellidos, password: form.password,
           birthdate: form.birthdate, birthYear, tipo: form.tipo, region: form.region,
           comuna: form.comuna, address: form.address, emailINACAP: isINACAP,
+          codigoPostal: form.codigoPostal, lat: form.lat, lng: form.lng,
         });
       } else {
         createUser({
           run: form.run, name: fullName, apellidos: form.apellidos, email: form.email, password: form.password,
           tipo: form.tipo, birthdate: form.birthdate, birthYear, region: form.region,
           comuna: form.comuna, address: form.address, emailINACAP: isINACAP,
+          codigoPostal: form.codigoPostal, lat: form.lat, lng: form.lng,
         });
       }
       showToast('✅ Usuario guardado correctamente.');
@@ -158,9 +178,13 @@ export default function UsuarioForm() {
           </div>
 
           <div className="mb-4">
-            <label className="form-label" htmlFor="ufAddress">Dirección*</label>
-            <input id="ufAddress" maxLength={300} className={`form-control ${errors.address ? 'is-invalid' : ''}`} value={form.address} onChange={(e) => update('address', e.target.value)} />
-            {errors.address && <div className="invalid-feedback">{errors.address}</div>}
+            <AddressAutocomplete
+              id="ufAddress" label="Dirección" required
+              value={form.address}
+              onChange={(v) => update('address', v)}
+              onSelect={handleAddressSelect}
+              error={errors.address}
+            />
           </div>
 
           <div className="d-flex gap-2">
