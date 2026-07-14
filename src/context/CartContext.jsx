@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { readJSON, writeJSON } from '../data/storage';
-import { getProductById } from '../data/products';
 import { esMayorDe50 } from '../data/edad';
+import { getEffectivePrice } from '../data/offers';
 import { useAuth } from './AuthContext';
+import { useProducts } from './ProductsContext';
 
 const CartContext = createContext(null);
 const CART_KEY = 'ms_cart';
@@ -10,6 +11,7 @@ const CART_KEY = 'ms_cart';
 export function CartProvider({ children }) {
   const [items, setItems] = useState(() => readJSON(CART_KEY, []));
   const { user } = useAuth();
+  const { getProductById } = useProducts();
 
   useEffect(() => {
     writeJSON(CART_KEY, items);
@@ -56,7 +58,8 @@ export function CartProvider({ children }) {
       return [...prev, {
         id: product.id,
         name: product.name,
-        price: product.onSale && product.salePrice ? product.salePrice : product.price,
+        price: getEffectivePrice(product),
+        originalPrice: product.price,
         image: product.image,
         qty,
         message,

@@ -1,5 +1,6 @@
 import { Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { ProductsProvider } from './context/ProductsContext';
 import { CartProvider } from './context/CartContext';
 import { ToastProvider } from './context/ToastContext';
 
@@ -41,9 +42,10 @@ import AdminPerfil from './admin/Perfil';
 export default function AppRoutes() {
   return (
     <AuthProvider>
-      <CartProvider>
-        <ToastProvider>
-          <Routes>
+      <ProductsProvider>
+        <CartProvider>
+          <ToastProvider>
+            <Routes>
               <Route element={<PublicLayout />}>
                 <Route path="/" element={<Home />} />
                 <Route path="/catalogo" element={<Catalogo />} />
@@ -101,8 +103,9 @@ export default function AppRoutes() {
                 />
               </Route>
             </Routes>
-        </ToastProvider>
-      </CartProvider>
+          </ToastProvider>
+        </CartProvider>
+      </ProductsProvider>
     </AuthProvider>
   );
 }
