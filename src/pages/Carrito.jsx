@@ -1,9 +1,11 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { formatPrice, getProductById } from '../data/products';
+import { formatPrice } from '../data/products';
 import { useCart } from '../context/CartContext';
+import { useProducts } from '../context/ProductsContext';
 
 export default function Carrito() {
   const { items, updateQty, removeItem, clearCart, subtotal, discountPct, discountAmount, total } = useCart();
+  const { getProductById } = useProducts();
   const navigate = useNavigate();
 
   return (
@@ -36,7 +38,10 @@ export default function Carrito() {
                           </div>
                         </div>
                       </td>
-                      <td>{formatPrice(item.price)}</td>
+                      <td>
+                        {item.originalPrice > item.price && <span className="price-strike">{formatPrice(item.originalPrice)}</span>}
+                        {formatPrice(item.price)}
+                      </td>
                       <td style={{ width: 110 }}>
                         <input
                           type="number" min="1"

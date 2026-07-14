@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getProductById, getProducts, formatPrice } from '../data/products';
+import { formatPrice } from '../data/products';
+import { useProducts } from '../context/ProductsContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
+import { getEffectivePrice, isOfferActive, getDiscountPercentage } from '../data/offers';
 import ProductCard from '../components/ProductCard';
 
 export default function ProductoDetalle() {
   const { id } = useParams();
-  const product = useMemo(() => getProductById(id), [id]);
+  const { products, getProductById } = useProducts();
+  const product = getProductById(id);
   const { addItem, discountPct } = useCart();
   const { showToast } = useToast();
   const [qty, setQty] = useState(1);
@@ -23,11 +26,13 @@ export default function ProductoDetalle() {
     );
   }
 
-  const basePrice = product.onSale && product.salePrice ? product.salePrice : product.price;
+  const oferta = isOfferActive(product);
+  const basePrice = getEffectivePrice(product);
   const finalPrice = discountPct > 0 ? Math.round(basePrice * (1 - discountPct / 100)) : basePrice;
+  const offerPct = getDiscountPercentage(product);
   const criticalStock = product.stockCritico != null && product.stock <= product.stockCritico;
 
-  const related = getProducts().filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4);
+  const related = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4);
 
   function handleAdd() {
     const result = addItem(product.id, qty, message.trim());
@@ -50,8 +55,14 @@ export default function ProductoDetalle() {
           <div className="text-uppercase text-secondary small fw-bold mb-1">{product.catLabel}</div>
           <h1 className="font-brand text-chocolate">{product.name}</h1>
 
+          {oferta && (
+            <div className="mb-1">
+              <span className="badge badge-sale me-2">🔥 {product.offerLabel || 'Oferta'} · -{offerPct}%</span>
+            </div>
+          )}
+
           <div className="mb-2">
-            {(product.onSale || discountPct > 0) && <span className="price-strike fs-5">{formatPrice(product.price)}</span>}
+            {(oferta || discountPct > 0) && <span className="price-strike fs-5">{formatPrice(product.price)}</span>}
             <span className="fs-3 fw-bold text-chocolate">{formatPrice(finalPrice)}</span>
           </div>
 

@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
-import { getProducts, getCategories, formatPrice } from '../data/products';
+import { formatPrice } from '../data/products';
+import { useProducts } from '../context/ProductsContext';
 import { useCart } from '../context/CartContext';
 import ProductCard from '../components/ProductCard';
 
 const HEALTHY_CATEGORIES = ['sin-azucar', 'sin-gluten', 'vegana'];
 
 export default function Catalogo() {
-  const products = useMemo(() => getProducts(), []);
-  const cats = useMemo(() => getCategories(), []);
+  const { products, categories: cats } = useProducts();
   const { discountPct } = useCart();
 
   const [query, setQuery] = useState('');

@@ -1,11 +1,10 @@
 import { Link } from 'react-router-dom';
-import { useMemo } from 'react';
-import { getProducts, getCategories } from '../data/products';
+import { useProducts } from '../context/ProductsContext';
 import ProductCard from '../components/ProductCard';
 
 export default function Home() {
-  const featured = useMemo(() => getProducts().slice(0, 4), []);
-  const cats = useMemo(() => getCategories(), []);
+  const { products, categories: cats } = useProducts();
+  const featured = products.slice(0, 4);
 
   return (
     <div>

@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { getProducts, getCategories } from '../data/products';
+import { useProducts } from '../context/ProductsContext';
 import { useCart } from '../context/CartContext';
 import ProductCard from '../components/ProductCard';
 
@@ -8,8 +8,7 @@ export default function Categorias() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialCat = searchParams.get('cat') || 'all';
   const [active, setActive] = useState(initialCat);
-  const products = useMemo(() => getProducts(), []);
-  const cats = useMemo(() => getCategories(), []);
+  const { products, categories: cats } = useProducts();
   const { discountPct } = useCart();
 
   function selectCategory(id) {

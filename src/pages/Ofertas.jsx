@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
-import { getProducts } from '../data/products';
+import { useProducts } from '../context/ProductsContext';
 import { useCart } from '../context/CartContext';
+import { isOfferActive } from '../data/offers';
 import ProductCard from '../components/ProductCard';
 
 export default function Ofertas() {
-  const products = useMemo(() => getProducts().filter((p) => p.onSale), []);
+  const { products: allProducts } = useProducts();
+  const products = allProducts.filter((p) => isOfferActive(p));
   const { discountPct } = useCart();
 
   return (
