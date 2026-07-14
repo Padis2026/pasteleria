@@ -69,7 +69,7 @@ export default function Login() {
         <div className="bg-crema rounded p-3 small mt-3">
           <strong className="text-chocolate d-block">💡 Cuentas demo</strong>
           🔑 Admin: admin@inacap.cl / admin123<br />
-          🔑 Vendedor: vendedor@inacap.cl / vendedor123
+          🔑 Vendedor: vendedor@inacap.cl / vende123
         </div>
       </div>
     </div>

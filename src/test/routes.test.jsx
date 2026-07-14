@@ -12,7 +12,7 @@ const seedUsers = [
   },
   {
     id: 2, run: '181245670', name: 'Vendedor Demo', apellidos: 'Ventas', email: 'vendedor@inacap.cl',
-    password: 'vendedor123', tipo: 'Vendedor', birthYear: 1995, region: 'metropolitana', comuna: 'Providencia',
+    password: 'vende123', tipo: 'Vendedor', birthYear: 1995, region: 'metropolitana', comuna: 'Providencia',
     address: 'Calle Comercio 456', orders: [],
   },
 ];

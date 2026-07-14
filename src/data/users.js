@@ -17,7 +17,7 @@ const demoAccounts = [
   },
   {
     id: 2, run: '181245670', name: 'Vendedor Demo', apellidos: 'Ventas', email: 'vendedor@inacap.cl',
-    password: 'vendedor123', tipo: 'Vendedor', birthdate: '1995-05-05', birthYear: 1995,
+    password: 'vende123', tipo: 'Vendedor', birthdate: '1995-05-05', birthYear: 1995,
     region: 'metropolitana', comuna: 'Providencia', address: 'Calle Comercio 456',
     phone: '', preferences: '', codigoFelices50: false, emailINACAP: true, orders: [], createdAt: new Date().toISOString(),
   },

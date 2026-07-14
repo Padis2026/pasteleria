@@ -73,7 +73,7 @@ src/
 | Rol | Correo | Contraseña |
 |---|---|---|
 | Administrador | `admin@inacap.cl` | `admin123` |
-| Vendedor | `vendedor@inacap.cl` | `vendedor123` |
+| Vendedor | `vendedor@inacap.cl` | `vende123` |
 
 Cualquier registro desde la tienda pública queda como **Cliente**. Solo un Administrador puede cambiar el rol de un usuario, desde `/admin/usuarios`.
 
