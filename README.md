@@ -18,9 +18,25 @@ npm run dev       # servidor de desarrollo (http://localhost:5173)
 npm run build     # genera la versión de producción en /dist
 npm run preview   # sirve la carpeta /dist para probarla como en producción
 npm test          # corre la batería de pruebas automatizadas (Vitest)
+npm run lint      # revisa el código (0 warnings / 0 errors)
 ```
 
-> 💡 Para subir el proyecto a GitHub: crea un repositorio, `git remote add origin <url>`, y `git push -u origin main`. El `.gitignore` ya excluye `node_modules` y `dist`.
+> 💡 Para subir el proyecto a GitHub: crea un repositorio, `git remote add origin <url>`, y `git push -u origin main`. El `.gitignore` ya excluye `node_modules`, `dist` y `.env`.
+
+### Configurar el autocompletado de direcciones (opcional)
+
+El proyecto **funciona sin ninguna configuración adicional**: por defecto usa [Nominatim](https://nominatim.org/) (OpenStreetMap), que es gratuito y no requiere una API Key. Si prefieres usar Google Places (resultados más precisos), sigue estos pasos:
+
+1. Entra a la [Google Cloud Console](https://console.cloud.google.com/) y crea (o usa) un proyecto.
+2. Habilita la **Places API** y la **Maps JavaScript API** (menú "APIs y servicios" → "Biblioteca").
+3. Crea una API Key en "Credenciales" y, por seguridad, restríngela a tu dominio/localhost y a esas dos APIs.
+4. Copia `.env.example` a un archivo nuevo llamado `.env` y pega tu clave:
+   ```
+   VITE_GOOGLE_MAPS_API_KEY=tu_clave_aqui
+   ```
+5. Reinicia `npm run dev`. El proyecto detecta la clave automáticamente y empieza a usar Google Places.
+
+**Nunca subas tu `.env` al repositorio** — ya está en `.gitignore`. Si la clave falta, es inválida, o Google Places falla por cualquier motivo, la aplicación cae automáticamente a Nominatim sin romperse, y en el peor de los casos el usuario siempre puede escribir la dirección a mano.
 
 ---
 
@@ -28,42 +44,53 @@ npm test          # corre la batería de pruebas automatizadas (Vitest)
 
 ```
 src/
-├── main.jsx                → Punto de entrada, importa Bootstrap
-├── App.jsx                 → Envuelve AppRoutes en <BrowserRouter>
-├── AppRoutes.jsx           → Árbol completo de rutas (testeable con MemoryRouter)
-├── index.css               → Variables de marca sobre Bootstrap
+├── main.jsx                 → Punto de entrada, importa Bootstrap
+├── App.jsx                  → Envuelve AppRoutes en <BrowserRouter>
+├── AppRoutes.jsx            → Árbol completo de rutas (testeable con MemoryRouter)
+├── index.css                → Variables de marca sobre Bootstrap
 │
-├── data/                   → "Base de datos" simulada + lógica pura (sin JSX)
-│   ├── products.js         → Catálogo + CRUD de productos (localStorage)
-│   ├── users.js            → Usuarios + roles + CRUD + órdenes (localStorage)
-│   ├── regiones.js         → Regiones y comunas de Chile
-│   ├── validaciones.js     → RUT chileno, dominios de correo permitidos
-│   ├── blog.js             → Contenido del blog
-│   └── storage.js          → Wrapper seguro sobre localStorage
+├── data/                     → "Base de datos" simulada + lógica pura (sin JSX)
+│   ├── products.js           → Catálogo + CRUD de productos y categorías (localStorage)
+│   ├── users.js               → Usuarios + roles + CRUD + órdenes (localStorage)
+│   ├── offers.js               → Lógica centralizada de ofertas (getEffectivePrice, isOfferActive, etc.)
+│   ├── edad.js                  → Cálculo preciso de edad (año/mes/día)
+│   ├── orderUtils.js             → Generación de IDs/números de orden únicos
+│   ├── regiones.js                → Regiones y comunas de Chile + matching de nombres
+│   ├── validaciones.js             → RUT chileno, dominios de correo permitidos
+│   ├── blog.js                      → Contenido del blog
+│   └── storage.js                    → Wrapper seguro sobre localStorage
 │
-├── context/                 → Estado global vía React Context
-│   ├── AuthContext.jsx      → Sesión, login/registro/logout, roles
-│   ├── CartContext.jsx      → Carrito de compras + descuentos
-│   └── ToastContext.jsx     → Notificaciones tipo toast
+├── services/
+│   └── AddressService.js     → Capa de abstracción de direcciones (Google Places / Nominatim)
 │
-├── components/              → Piezas reutilizables
+├── context/                  → Estado global vía React Context
+│   ├── AuthContext.jsx        → Sesión, login/registro/logout, roles
+│   ├── ProductsContext.jsx     → Fuente única de verdad para productos/categorías (reactivo)
+│   ├── CartContext.jsx          → Carrito de compras + descuentos + validación de stock
+│   └── ToastContext.jsx          → Notificaciones tipo toast
+│
+├── components/                → Piezas reutilizables
 │   ├── Navbar.jsx / Footer.jsx / PublicLayout.jsx
 │   ├── ProductCard.jsx
-│   └── ProtectedRoute.jsx    → Protección de rutas por rol
+│   ├── AddressAutocomplete.jsx → Autocompletado de direcciones reutilizable
+│   └── ProtectedRoute.jsx      → Protección de rutas por rol
 │
-├── pages/                    → Vistas de la TIENDA (públicas)
+├── pages/                      → Vistas de la TIENDA (públicas)
 │   ├── Home, Catalogo, Categorias, Ofertas
 │   ├── ProductoDetalle, Carrito, Checkout, CompraExitosa, CompraFallida
 │   ├── Seguimiento, Login, Registro, Perfil
 │   ├── Nosotros, Contacto, Blog, BlogDetalle, NotFound
 │
-└── admin/                    → Panel ADMINISTRATIVO (privado)
-    ├── AdminLayout.jsx        → Sidebar con menú según rol
+└── admin/                      → Panel ADMINISTRATIVO (privado)
+    ├── AdminLayout.jsx          → Sidebar con menú según rol
     ├── Dashboard.jsx
-    ├── Productos.jsx / ProductoForm.jsx
-    ├── Usuarios.jsx / UsuarioForm.jsx     (solo Administrador)
+    ├── Productos.jsx / ProductoForm.jsx     → incluye gestión completa de ofertas
+    ├── Categorias.jsx / CategoriaForm.jsx    (CRUD completo)
+    ├── Usuarios.jsx / UsuarioForm.jsx         (solo Administrador)
     ├── Ordenes.jsx
-    └── Mensajes.jsx                       (solo Administrador)
+    ├── Reportes.jsx                             → incluye métricas de ofertas
+    ├── Perfil.jsx                                → perfil propio de Administrador/Vendedor
+    └── Mensajes.jsx                               (solo Administrador)
 ```
 
 ---
@@ -85,49 +112,58 @@ Cualquier registro desde la tienda pública queda como **Cliente**. Solo un Admi
 |---|:---:|:---:|:---:|
 | Comprar, carrito, checkout | ✅ | ✅ | ✅ |
 | Ver panel admin (dashboard) | ✅ | ✅ | ❌ |
-| Ver / editar productos | ✅ | 👁️ solo lectura | ❌ |
-| Crear / eliminar productos | ✅ | ❌ | ❌ |
+| Ver / editar productos y ofertas | ✅ | 👁️ solo lectura | ❌ |
+| Crear / eliminar productos y categorías | ✅ | ❌ | ❌ |
 | Ver y actualizar órdenes | ✅ | ✅ | ❌ |
+| Ver reportes | ✅ | ✅ | ❌ |
 | Gestionar usuarios | ✅ | ❌ | ❌ |
 | Ver mensajes de contacto | ✅ | ❌ | ❌ |
+| Editar su propio perfil (admin/vendedor) | ✅ | ✅ | — |
 
-`ProtectedRoute` (en `src/components/ProtectedRoute.jsx`) hace este control en cada ruta de `/admin/*`. Como en la Evaluación 1, esto sigue siendo protección **de interfaz**, no de un backend real — no hay servidor que valide permisos.
+`ProtectedRoute` (en `src/components/ProtectedRoute.jsx`) controla esto en cada ruta de `/admin/*`, con un `redirectTo` configurable para evitar loops de redirección (un Cliente que intenta entrar a `/admin` es enviado al inicio, no de vuelta a `/admin`). Como es un proyecto sin backend, esto sigue siendo protección de interfaz, no una barrera de seguridad real.
 
 ---
 
-## ✅ Qué se migró desde la Evaluación 1 (HTML/CSS/JS)
+## ✅ Mejoras de esta iteración
 
-- Todas las vistas de la tienda y el panel admin ahora son componentes de React con enrutamiento vía `react-router-dom` (antes, archivos `.html` sueltos).
-- Bootstrap reemplaza el CSS hecho a mano para grillas, formularios, tablas, botones y modales; se conservan los colores/tipografías de marca como una capa fina en `index.css`.
-- La lógica de productos/usuarios se separó en `src/data/*.js`: son funciones puras (sin JSX) fáciles de testear, que simulan una base de datos real con operaciones CRUD sobre `localStorage`.
-- El carrito, la sesión y las notificaciones pasaron de variables globales / `localStorage` disperso a **React Context** (`CartContext`, `AuthContext`, `ToastContext`).
+### 1. Stock crítico 100% reactivo
+Se creó `ProductsContext` (mismo patrón que `AuthContext`/`CartContext`) como fuente única de verdad para productos y categorías. Cualquier vista que muestre productos (`Dashboard`, `Reportes`, `Productos`, `Catálogo`, `Categorías`, `Ofertas`, `Home`, `Detalle de producto`, `Carrito`) consume `useProducts()` en vez de leer `localStorage` directamente o cachear datos con `useMemo`/`useState` de una sola vez. Al editar un producto desde el admin, **todas** las vistas se actualizan de inmediato — sin `window.location.reload()`.
 
-## 🆕 Qué se agregó respecto a la Evaluación 1
+### 2. Autocompletado de direcciones reales
+Nuevo componente `AddressAutocomplete.jsx` + capa de servicio `services/AddressService.js`:
+- Busca desde 3 caracteres, con debounce de 350ms.
+- Selección con mouse o teclado (flechas + Enter), estado de carga, error y "sin resultados".
+- Restringido a Chile; al elegir una sugerencia completa dirección, comuna, región, código postal y coordenadas automáticamente (con emparejamiento de nombres contra nuestro propio listado de regiones/comunas).
+- El usuario **siempre** puede seguir escribiendo manualmente, con o sin resultados, con o sin conexión.
+- Proveedor configurable: usa Google Places si hay `VITE_GOOGLE_MAPS_API_KEY`, si no, usa Nominatim (gratis). Si ambos fallan, el formulario simplemente no se rompe.
+- Integrado en **Checkout, Perfil, Registro y el formulario de Usuario del admin**.
 
-- **Vista de Categorías** dedicada (antes solo existía un filtro dentro del catálogo).
-- **Vista de Ofertas** con productos marcados `onSale`.
-- **Checkout completo** con formulario de despacho (región/comuna en cascada) y **simulación de pago** con dos resultados posibles: `/compra-exitosa` y `/compra-fallida` (con reintento), tal como piden los mockups del anexo.
-- **Seguimiento de pedidos** con línea de tiempo de 4 estados, consultable por correo sin necesidad de sesión.
-- Filtros de catálogo más avanzados: precio máximo, solo personalizables, solo "opciones saludables", múltiples criterios de orden.
+### 3. Gestión completa de ofertas
+Toda la lógica vive en `src/data/offers.js` (`getEffectivePrice`, `isOfferActive`, `getDiscountPercentage`, `getOfferStatus`) para no duplicar cálculos en cada componente:
+- El formulario de producto del admin permite marcar "Producto en oferta" con descuento por **porcentaje** o **precio fijo**, fecha de inicio/término y texto promocional, con las validaciones pedidas (porcentaje 1-99, precio de oferta menor al normal, fecha de término posterior a la de inicio).
+- El precio efectivo se usa automáticamente en Home, Catálogo, Categorías, Ofertas, Detalle, Carrito, Checkout, Compra exitosa, Reportes y Órdenes.
+- Estados automáticos: **Activa**, **Programada**, **Vencida**, **Sin oferta** — calculados según la fecha de hoy, no hay que cambiarlos a mano.
+- El listado de productos del admin tiene columnas de precio normal/oferta, estado y vigencia, más filtros (Todos / Con oferta / Sin oferta / Programadas / Vencidas).
+- Reportes ahora muestra pedidos con descuento, ahorro generado a clientes y productos más vendidos en oferta.
 
 ---
 
 ## 🧪 Pruebas automatizadas
 
-El proyecto incluye **36 pruebas automatizadas** con Vitest + React Testing Library (`npm test`), que cubren:
-- Que las 27 rutas de la aplicación renderizan sin errores (pública, admin como Administrador, admin como Vendedor).
-- Que el control de roles funciona (un Vendedor no puede crear productos ni ver Usuarios; un Cliente no puede entrar a `/admin`).
-- Flujos de negocio reales: registro con validación de dominio de correo, login con credenciales demo, agregar al carrito (incluida la fusión de cantidades), un checkout de punta a punta que genera una orden real, y la creación de un producto desde el panel admin.
-
-Estas pruebas no reemplazan una revisión manual en el navegador, pero dieron una capa real de verificación durante el desarrollo — de hecho, detectaron y permitieron corregir un bug real de accesibilidad (labels sin `htmlFor`/`id`) en todos los formularios del proyecto.
+`npm test` corre **84 pruebas** con Vitest + React Testing Library, entre ellas:
+- Las 27 rutas de la app (pública, admin Administrador, admin Vendedor).
+- Reactividad de stock crítico: aparece/desaparece de inmediato al editar un producto (sin recargar).
+- `AddressAutocomplete`: debounce, mínimo de caracteres, selección con mouse/teclado, estado de carga, error y sin resultados (con `AddressService` mockeado, sin depender de red real).
+- Ofertas: cálculo de precio efectivo, vigencia por fechas, validaciones del formulario admin (porcentaje, precio de oferta, fechas), filtros del listado.
+- Flujos completos: registro, login, carrito con validación de stock, checkout de punta a punta (éxito y fallo controlado), CRUD de productos/categorías/usuarios.
 
 ---
 
 ## ⚠️ Notas honestas para el equipo
 
-- **Pago simulado**: no hay pasarela de pago real; el checkout aprueba el pago con ~85% de probabilidad para poder mostrar ambos flujos (`compra-exitosa` / `compra-fallida`) pedidos en el anexo.
-- **Checkout como invitado**: se puede pagar sin iniciar sesión (como muestra el mockup); el pedido se asocia a un registro liviano por correo para que aparezca en el panel admin y en Seguimiento.
-- **Control de versiones**: recuerden hacer commits reales desde la cuenta de cada integrante si el trabajo es en equipo, para que el profesor pueda verificar la contribución individual en GitHub.
+- **Autocompletado de direcciones**: sin configurar `VITE_GOOGLE_MAPS_API_KEY`, se usa Nominatim. Es gratuito pero tiene límites de uso razonables (no hacer spam de peticiones); para una demo en clase funciona perfecto.
+- **Pago simulado**: el checkout usa un selector controlado (no `Math.random()`) para poder mostrar compra exitosa y fallida a demanda. Una compra fallida **no genera ninguna orden ni descuenta stock**.
+- **Control de versiones**: si el trabajo es en equipo, cada integrante debe hacer sus propios commits desde su cuenta para que el profesor pueda verificar la contribución individual en GitHub.
 - **Seguridad de roles**: sigue siendo solo de interfaz (sin backend), como corresponde al alcance de este curso.
 
 ---
