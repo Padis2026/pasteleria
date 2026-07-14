@@ -1,16 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getCategories, deleteCategory, getProducts } from '../data/products';
+import { useProducts } from '../context/ProductsContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
 export default function Categorias() {
   const { isAdmin } = useAuth();
   const { showToast } = useToast();
-  const [cats, setCats] = useState(() => getCategories());
+  const { products, categories: cats, removeCategory } = useProducts();
   const [query, setQuery] = useState('');
 
-  const products = getProducts();
   const countByCategory = (id) => products.filter((p) => p.category === id).length;
 
   const filtered = cats.filter((c) =>
@@ -20,8 +19,7 @@ export default function Categorias() {
   function handleDelete(id) {
     if (!window.confirm('¿Seguro que deseas eliminar esta categoría?')) return;
     try {
-      deleteCategory(id);
-      setCats(getCategories());
+      removeCategory(id);
       showToast('🗑️ Categoría eliminada');
     } catch (err) {
       showToast(`⚠️ ${err.message}`, 'error');

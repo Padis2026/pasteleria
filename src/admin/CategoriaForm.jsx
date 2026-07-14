@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { getCategoryById, createCategory, updateCategory } from '../data/products';
+import { useProducts } from '../context/ProductsContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
@@ -10,6 +10,7 @@ export default function CategoriaForm() {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const isEditing = !!id;
+  const { categories, addCategory, editCategory } = useProducts();
 
   const [form, setForm] = useState({ id: '', label: '' });
   const [errors, setErrors] = useState({});
@@ -21,10 +22,10 @@ export default function CategoriaForm() {
       return;
     }
     if (id) {
-      const cat = getCategoryById(id);
+      const cat = categories.find((c) => c.id === id);
       if (cat) setForm({ id: cat.id, label: cat.label });
     }
-  }, [id, isAdmin, navigate]);
+  }, [id, isAdmin, navigate, categories]);
 
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -46,10 +47,10 @@ export default function CategoriaForm() {
 
     try {
       if (isEditing) {
-        updateCategory(id, { label: form.label.trim() });
+        editCategory(id, { label: form.label.trim() });
         showToast('✅ Categoría actualizada correctamente.');
       } else {
-        createCategory({ id: form.id.trim(), label: form.label.trim() });
+        addCategory({ id: form.id.trim(), label: form.label.trim() });
         showToast('✅ Categoría creada correctamente.');
       }
       navigate('/admin/categorias');

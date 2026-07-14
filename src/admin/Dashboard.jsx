@@ -1,13 +1,13 @@
-import { useMemo } from 'react';
-import { getProducts, formatPrice } from '../data/products';
+import { formatPrice } from '../data/products';
+import { useProducts } from '../context/ProductsContext';
 import { getUsers, getAllOrders } from '../data/users';
 
 const STATUS_LABELS = { preparando: '🍳 Preparando', listo: '📦 Listo', enviado: '🚚 En despacho', entregado: '✅ Entregado' };
 
 export default function Dashboard() {
-  const products = useMemo(() => getProducts(), []);
-  const users = useMemo(() => getUsers(), []);
-  const orders = useMemo(() => getAllOrders(), []);
+  const { products } = useProducts();
+  const users = getUsers();
+  const orders = getAllOrders();
 
   const stockCritico = products.filter((p) => p.stockCritico != null && p.stock <= p.stockCritico);
   const ventasTotal = orders.reduce((acc, o) => acc + (o.total || 0), 0);
