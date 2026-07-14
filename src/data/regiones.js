@@ -27,3 +27,32 @@ export function getComunas(regionId) {
   const region = regiones.find((r) => r.id === regionId);
   return region ? region.comunas : [];
 }
+
+function normalizar(str) {
+  return (str || '')
+    .toString()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // quitar tildes
+    .toLowerCase()
+    .replace(/región|region|de\s|del\s/g, '')
+    .trim();
+}
+
+/** Busca la región interna cuyo nombre se parezca más al nombre recibido de un proveedor externo (Google/Nominatim). */
+export function matchRegionByName(nombre) {
+  if (!nombre) return '';
+  const n = normalizar(nombre);
+  const found = regiones.find((r) => {
+    const rn = normalizar(r.nombre);
+    return rn.includes(n) || n.includes(rn);
+  });
+  return found ? found.id : '';
+}
+
+/** Busca la comuna (dentro de una región) cuyo nombre se parezca más al recibido de un proveedor externo. */
+export function matchComunaByName(regionId, nombre) {
+  if (!nombre) return '';
+  const comunas = getComunas(regionId);
+  const n = normalizar(nombre);
+  const found = comunas.find((c) => normalizar(c) === n) || comunas.find((c) => normalizar(c).includes(n) || n.includes(normalizar(c)));
+  return found || '';
+}
